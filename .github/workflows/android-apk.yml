@@ -53,20 +53,69 @@ jobs:
             sed -i "s|</application>|    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"${APP_ID}\" />\n    </application>|" "$MANIFEST"
           fi
 
-      - name: Build Debug APK with Gradle
+      - name: Prepare Android Release Keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/release-keystore.jks
+          else
+            keytool -genkeypair -v \
+              -keystore android/release-keystore.jks \
+              -storetype PKCS12 \
+              -alias "${ANDROID_KEY_ALIAS:-kidslearning}" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "${ANDROID_KEYSTORE_PASSWORD:-kidslearning123}" \
+              -keypass "${ANDROID_KEY_PASSWORD:-kidslearning123}" \
+              -dname "CN=Kids Learning World, OU=Mobile, O=KidsLearningWorld, L=Unknown, S=Unknown, C=IN"
+          fi
+
+      - name: Build Release APK and AAB with Gradle
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease bundleRelease
 
-      - name: Rename and stage APK
+      - name: Sign Release APK and AAB
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           mkdir -p apk-output
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/Kids-Learning-World-debug.apk
+          KEY_ALIAS="${ANDROID_KEY_ALIAS:-kidslearning}"
+          STORE_PASS="${ANDROID_KEYSTORE_PASSWORD:-kidslearning123}"
+          KEY_PASS="${ANDROID_KEY_PASSWORD:-kidslearning123}"
 
-      - name: Upload Android APK artifact
+          BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -n 1)
+          UNSIGNED_APK=$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)
+
+          "$BUILD_TOOLS_DIR/zipalign" -p -f 4 "$UNSIGNED_APK" apk-output/app-release-aligned.apk
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks android/release-keystore.jks \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$STORE_PASS" \
+            --key-pass "pass:$KEY_PASS" \
+            --out apk-output/Kids-Learning-World-release.apk \
+            apk-output/app-release-aligned.apk
+          "$BUILD_TOOLS_DIR/apksigner" verify apk-output/Kids-Learning-World-release.apk
+          rm -f apk-output/app-release-aligned.apk
+
+          cp android/app/build/outputs/bundle/release/app-release.aab apk-output/Kids-Learning-World-release.aab
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore android/release-keystore.jks \
+            -storepass "$STORE_PASS" \
+            -keypass "$KEY_PASS" \
+            apk-output/Kids-Learning-World-release.aab "$KEY_ALIAS"
+
+      - name: Upload Signed Release APK and AAB
         uses: actions/upload-artifact@v4
         with:
-          name: Kids-Learning-World-APK
-          path: apk-output/Kids-Learning-World-debug.apk
+          name: Kids-Learning-World-Release
+          path: |
+            apk-output/Kids-Learning-World-release.apk
+            apk-output/Kids-Learning-World-release.aab
           retention-days: 30

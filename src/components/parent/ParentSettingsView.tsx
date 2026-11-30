@@ -370,21 +370,21 @@ npm run build`}
 
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <h3 className="font-display text-sm font-extrabold text-slate-900">
-              3. Build Android APK (GitHub Actions or Local)
+              3. Build Release APK &amp; AAB (GitHub Actions)
             </h3>
             <pre className="mt-2 overflow-x-auto rounded-xl bg-slate-900 p-3 text-xs text-emerald-100">
 {`# Automated on GitHub:
 # Push to main -> Actions -> Build Android APK
-# Download artifact: Kids-Learning-World-APK
+# Download artifact: Kids-Learning-World-Release
+#   - Kids-Learning-World-release.apk (installable)
+#   - Kids-Learning-World-release.aab (Play Store)
 
-# Or build locally:
-npm run build
-npm install @capacitor/core @capacitor/cli @capacitor/android
-npx cap add android && npx cap sync android
-cd android && ./gradlew assembleDebug`}
+# Optional Play Store signing secrets:
+# ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS,
+# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD`}
             </pre>
             <p className="mt-2 text-xs text-slate-600">
-              GitHub Actions (<code className="font-mono">.github/workflows/android-apk.yml</code>) automatically compiles <code className="font-mono">Kids-Learning-World-debug.apk</code> on every push to <code className="font-mono">main</code>.
+              GitHub Actions (<code className="font-mono">.github/workflows/android-apk.yml</code>) automatically compiles and signs both <code className="font-mono">.apk</code> and <code className="font-mono">.aab</code> release files.
             </p>
           </div>
         </div>
