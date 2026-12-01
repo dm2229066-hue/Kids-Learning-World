@@ -11,6 +11,7 @@ interface SectionHeaderProps {
   subtitleHi?: string;
   language: Language;
   stars: number;
+  coins?: number;
   onBack: () => void;
   onSpeakPrompt?: () => void;
   accentBg?: string;
@@ -23,6 +24,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
   subtitleHi,
   language,
   stars,
+  coins,
   onBack,
   onSpeakPrompt,
   accentBg = 'bg-sky-500',
@@ -71,6 +73,13 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
           <Star className="h-5 w-5 fill-amber-400 text-amber-500" />
           <span className="font-display text-base font-extrabold tabular-nums">{stars}</span>
         </div>
+
+        {typeof coins === 'number' && (
+          <div className="hidden min-h-[48px] items-center gap-1.5 rounded-2xl border-2 border-yellow-300 bg-yellow-50 px-3.5 py-2 text-yellow-900 sm:flex">
+            <span aria-hidden="true">🪙</span>
+            <span className="font-display text-base font-extrabold tabular-nums">{coins}</span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -81,6 +90,7 @@ interface CelebrationBannerProps {
   titleEn: string;
   titleHi: string;
   starsEarned: number;
+  coinsEarned?: number;
   language: Language;
   onContinue: () => void;
   actionLabelEn?: string;
@@ -92,6 +102,7 @@ export const CelebrationBanner: React.FC<CelebrationBannerProps> = ({
   titleEn,
   titleHi,
   starsEarned,
+  coinsEarned,
   language,
   onContinue,
   actionLabelEn = 'Play Again',
@@ -110,8 +121,8 @@ export const CelebrationBanner: React.FC<CelebrationBannerProps> = ({
           </h3>
           <p className="mt-0.5 text-sm font-semibold text-emerald-800">
             {language === 'hi'
-              ? `शाबाश! आपने ${starsEarned} स्टार जीते!`
-              : `Awesome job! You earned +${starsEarned} reward stars!`}
+              ? `शाबाश! आपने ${starsEarned} स्टार${coinsEarned ? ` और ${coinsEarned} गेम सिक्के` : ''} जीते!`
+              : `Awesome job! You earned +${starsEarned} stars${coinsEarned ? ` & +${coinsEarned} game coins` : ''}!`}
           </p>
         </div>
       </div>

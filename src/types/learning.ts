@@ -8,6 +8,9 @@ export type ModuleId =
   | 'hindi'
   | 'numbers'
   | 'math'
+  | 'tables'
+  | 'brain'
+  | 'daily'
   | 'fruits'
   | 'animals'
   | 'colors'
@@ -26,10 +29,17 @@ export interface SavedDrawing {
 
 export interface LearningProgress {
   stars: number;
+  coins: number;
   learnedIds: string[];
   quizzesCompleted: number;
   puzzlesSolved: number;
   gamesWon: number;
+  trophies: string[];
+  bestScores: Record<string, number>;
+  completedGames: Record<string, number>;
+  dailyCompletedDate: string;
+  dailyTasksCompleted: string[];
+  dailyStreak: number;
   language: Language;
   ageGroup: AgeGroup;
   voiceEnabled: boolean;

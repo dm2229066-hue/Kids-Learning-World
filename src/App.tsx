@@ -5,7 +5,9 @@ import { TestAdBanner, TestInterstitialModal } from './components/common/TestAdB
 import { OfflineIndicator } from './components/common/ToyUI';
 import { AlphabetModule } from './components/modules/AlphabetModule';
 import { AnimalsBirdsModule } from './components/modules/AnimalsBirdsModule';
+import { BrainBoosterModule } from './components/modules/BrainBoosterModule';
 import { ColorsShapesModule } from './components/modules/ColorsShapesModule';
+import { DailyChallengeModule } from './components/modules/DailyChallengeModule';
 import { DrawingColoringGame } from './components/modules/DrawingColoringGame';
 import { FruitsVegModule } from './components/modules/FruitsVegModule';
 import { HindiVarnamalaModule } from './components/modules/HindiVarnamalaModule';
@@ -15,6 +17,7 @@ import { NumbersModule } from './components/modules/NumbersModule';
 import { PicturePuzzleGame } from './components/modules/PicturePuzzleGame';
 import { QuizRewardsModule } from './components/modules/QuizRewardsModule';
 import { SpellingGame } from './components/modules/SpellingGame';
+import { TablesMasterModule } from './components/modules/TablesMasterModule';
 import { ParentGateModal } from './components/parent/ParentGateModal';
 import { ParentSettingsView } from './components/parent/ParentSettingsView';
 import { useLearningProgress } from './hooks/useLearningProgress';
@@ -29,6 +32,8 @@ export default function App() {
     recordQuizWin,
     recordPuzzleSolve,
     recordGameWin,
+    recordGameResult,
+    completeDailyTask,
     setLanguage,
     setAgeGroup,
     setVoiceEnabled,
@@ -78,7 +83,7 @@ export default function App() {
             Kids Learning World
           </button>
 
-          {/* Zone 2: 4 Concise Nav Links */}
+          {/* Zone 2: Concise Nav Links */}
           <nav className="hidden items-center gap-6 text-sm font-bold text-slate-600 md:flex">
             <button
               type="button"
@@ -100,6 +105,13 @@ export default function App() {
               className="hover:text-sky-600 hover:underline whitespace-nowrap shrink-0"
             >
               {lang === 'hi' ? 'खेल' : 'Games'}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('daily')}
+              className="hover:text-sky-600 hover:underline whitespace-nowrap shrink-0"
+            >
+              {lang === 'hi' ? 'दैनिक चुनौती' : 'Daily'}
             </button>
             <button
               type="button"
@@ -186,12 +198,15 @@ export default function App() {
         ) : activeModule === 'numbers' ? (
           <NumbersModule
             language={lang}
+            ageGroup={progress.ageGroup}
             stars={progress.stars}
+            coins={progress.coins}
             learnedIds={progress.learnedIds}
             voiceEnabled={progress.voiceEnabled}
             sfxEnabled={progress.sfxEnabled}
             speechRate={progress.speechRate}
             onMarkLearned={markLearned}
+            onRecordResult={recordGameResult}
             onBack={() => navigateTo('home')}
           />
         ) : activeModule === 'math' ? (
@@ -199,10 +214,52 @@ export default function App() {
             language={lang}
             ageGroup={progress.ageGroup}
             stars={progress.stars}
+            coins={progress.coins}
+            bestScore={progress.bestScores.math_fast ?? 0}
             voiceEnabled={progress.voiceEnabled}
             sfxEnabled={progress.sfxEnabled}
             speechRate={progress.speechRate}
             onAddStars={addStars}
+            onRecordResult={recordGameResult}
+            onBack={() => navigateTo('home')}
+          />
+        ) : activeModule === 'tables' ? (
+          <TablesMasterModule
+            language={lang}
+            ageGroup={progress.ageGroup}
+            stars={progress.stars}
+            coins={progress.coins}
+            bestScore={progress.bestScores.tables_timed ?? 0}
+            voiceEnabled={progress.voiceEnabled}
+            sfxEnabled={progress.sfxEnabled}
+            speechRate={progress.speechRate}
+            onRecordResult={recordGameResult}
+            onBack={() => navigateTo('home')}
+          />
+        ) : activeModule === 'brain' ? (
+          <BrainBoosterModule
+            language={lang}
+            ageGroup={progress.ageGroup}
+            stars={progress.stars}
+            coins={progress.coins}
+            voiceEnabled={progress.voiceEnabled}
+            sfxEnabled={progress.sfxEnabled}
+            speechRate={progress.speechRate}
+            onRecordResult={recordGameResult}
+            onBack={() => navigateTo('home')}
+          />
+        ) : activeModule === 'daily' ? (
+          <DailyChallengeModule
+            language={lang}
+            ageGroup={progress.ageGroup}
+            stars={progress.stars}
+            coins={progress.coins}
+            dailyTasksCompleted={progress.dailyTasksCompleted}
+            dailyStreak={progress.dailyStreak}
+            voiceEnabled={progress.voiceEnabled}
+            sfxEnabled={progress.sfxEnabled}
+            speechRate={progress.speechRate}
+            onCompleteDailyTask={completeDailyTask}
             onBack={() => navigateTo('home')}
           />
         ) : activeModule === 'fruits' ? (
@@ -262,7 +319,9 @@ export default function App() {
         ) : activeModule === 'puzzle' ? (
           <PicturePuzzleGame
             language={lang}
+            ageGroup={progress.ageGroup}
             stars={progress.stars}
+            coins={progress.coins}
             voiceEnabled={progress.voiceEnabled}
             sfxEnabled={progress.sfxEnabled}
             speechRate={progress.speechRate}
@@ -284,8 +343,7 @@ export default function App() {
         ) : (
           <QuizRewardsModule
             language={lang}
-            stars={progress.stars}
-            quizzesCompleted={progress.quizzesCompleted}
+            progress={progress}
             voiceEnabled={progress.voiceEnabled}
             sfxEnabled={progress.sfxEnabled}
             speechRate={progress.speechRate}
@@ -323,16 +381,16 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => navigateTo('abc')}
+            onClick={() => navigateTo('daily')}
             className={`flex min-h-[44px] flex-col items-center justify-center ${
-              !parentMode && (activeModule === 'abc' || activeModule === 'hindi' || activeModule === 'numbers')
-                ? 'text-rose-600'
+              !parentMode && (activeModule === 'daily' || activeModule === 'brain' || activeModule === 'tables')
+                ? 'text-orange-600'
                 : 'text-slate-500'
             }`}
           >
             <BookOpen className="h-5 w-5" />
             <span className="mt-0.5 text-[11px] font-extrabold">
-              {lang === 'hi' ? 'सीखें' : 'ABCD'}
+              {lang === 'hi' ? 'चुनौती' : 'Daily'}
             </span>
           </button>
 
@@ -358,7 +416,7 @@ export default function App() {
           >
             <Award className="h-5 w-5" />
             <span className="mt-0.5 text-[11px] font-extrabold">
-              {lang === 'hi' ? 'स्टार' : 'Quiz'}
+              {lang === 'hi' ? 'पुरस्कार' : 'Rewards'}
             </span>
           </button>
         </div>

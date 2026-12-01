@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { Star, Volume2, VolumeX } from 'lucide-react';
+import { getLevelInfo } from '../data/curriculum';
 import { AgeGroup, Language, LearningProgress, ModuleId } from '../types/learning';
 import { playPop, speakText, stopSpeaking } from '../utils/audio';
 import { PWAInstallButton } from './common/ToyUI';
@@ -51,24 +52,35 @@ const LEARNING_WORLDS: WorldTile[] = [
   {
     id: 'numbers',
     emoji: '🔢',
-    titleEn: 'Numbers 1–100',
-    titleHi: 'गिनती 1–100',
-    descEn: 'Count stars and hear 1 to 100',
-    descHi: 'तारे गिनें और 1 से 100 तक सुनें',
+    titleEn: 'Counting World 1–1000',
+    titleHi: 'गिनती की दुनिया 1–1000',
+    descEn: 'Count 1–1000, objects, skip & before/after',
+    descHi: '1–1000 गिनती, वस्तुएँ, उल्टी और आगे की गिनती',
     cardBg: 'bg-sky-50',
     borderColor: 'border-sky-300',
     iconBg: 'bg-sky-500',
   },
   {
     id: 'math',
-    emoji: '➕',
-    titleEn: 'Add & Subtract',
-    titleHi: 'जोड़ और घटाव',
-    descEn: 'Count apples & solve fun math',
-    descHi: 'सेब गिनकर मज़ेदार गणित सीखें',
+    emoji: '🧮',
+    titleEn: 'Mathematics World',
+    titleHi: 'गणित की दुनिया',
+    descEn: 'Add, subtract, multiply, divide & speed test',
+    descHi: 'जोड़, घटाव, गुणा, भाग और तेज़ गणित चुनौती',
     cardBg: 'bg-emerald-50',
     borderColor: 'border-emerald-300',
     iconBg: 'bg-emerald-500',
+  },
+  {
+    id: 'tables',
+    emoji: '✖️',
+    titleEn: 'Tables Master (2–20)',
+    titleHi: 'पहाड़े मास्टर (2–20)',
+    descEn: 'Listen to tables, fill blanks & timed quiz',
+    descHi: 'आवाज़ से पहाड़े सुनें, अभ्यास और टेस्ट खेलें',
+    cardBg: 'bg-indigo-50',
+    borderColor: 'border-indigo-300',
+    iconBg: 'bg-indigo-500',
   },
   {
     id: 'fruits',
@@ -107,6 +119,39 @@ const LEARNING_WORLDS: WorldTile[] = [
 
 const GAME_WORLDS: WorldTile[] = [
   {
+    id: 'daily',
+    emoji: '🌟',
+    titleEn: 'Daily Challenge',
+    titleHi: 'दैनिक चुनौती',
+    descEn: 'Today’s puzzle, math, counting & brain test',
+    descHi: 'आज की पहेली, गणित, गिनती और ब्रेन टेस्ट',
+    cardBg: 'bg-orange-50',
+    borderColor: 'border-orange-300',
+    iconBg: 'bg-orange-500',
+  },
+  {
+    id: 'brain',
+    emoji: '🧠',
+    titleEn: 'Brain Booster Puzzles',
+    titleHi: 'ब्रेन बूस्टर पहेलियाँ',
+    descEn: '11 games: maze, shadow, difference & logic',
+    descHi: '11 खेल: भूलभुलैया, परछाई, अंतर और तर्क',
+    cardBg: 'bg-pink-50',
+    borderColor: 'border-pink-300',
+    iconBg: 'bg-pink-500',
+  },
+  {
+    id: 'puzzle',
+    emoji: '🧩',
+    titleEn: 'Jigsaw Puzzle World',
+    titleHi: 'जिगसॉ पहेली दुनिया',
+    descEn: '7 categories · Easy, Medium & Hard levels',
+    descHi: '7 श्रेणियाँ · आसान, मध्यम और कठिन स्तर',
+    cardBg: 'bg-yellow-50',
+    borderColor: 'border-yellow-300',
+    iconBg: 'bg-amber-500',
+  },
+  {
     id: 'spelling',
     emoji: '🐝',
     titleEn: 'Spelling Bee',
@@ -129,17 +174,6 @@ const GAME_WORLDS: WorldTile[] = [
     iconBg: 'bg-teal-500',
   },
   {
-    id: 'puzzle',
-    emoji: '🧩',
-    titleEn: 'Picture Puzzles',
-    titleHi: 'चित्र पहेली',
-    descEn: 'Solve 3D animal & space puzzles',
-    descHi: '3D जानवरों और रॉकेट की पहेली सुलझाएँ',
-    cardBg: 'bg-yellow-50',
-    borderColor: 'border-yellow-300',
-    iconBg: 'bg-amber-500',
-  },
-  {
     id: 'drawing',
     emoji: '🖍️',
     titleEn: 'Draw & Color',
@@ -153,10 +187,10 @@ const GAME_WORLDS: WorldTile[] = [
   {
     id: 'quiz',
     emoji: '🏆',
-    titleEn: 'Quiz & Rewards',
-    titleHi: 'क्विज़ और पुरस्कार',
-    descEn: 'Win stars & collect animal badges',
-    descHi: 'सवाल हल करें और स्टार बैज जीतें',
+    titleEn: 'Rewards, Levels & Quiz',
+    titleHi: 'पुरस्कार, लेवल और क्विज़',
+    descEn: 'Trophies, levels, coins & animal badges',
+    descHi: 'ट्रॉफी, लेवल, गेम सिक्के और स्टार बैज जीतें',
     cardBg: 'bg-amber-50',
     borderColor: 'border-amber-300',
     iconBg: 'bg-amber-500',
@@ -171,6 +205,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onToggleVoice,
 }) => {
   const lang = progress.language;
+  const levelInfo = getLevelInfo(progress.stars);
 
   const handleOpen = (tile: WorldTile) => {
     playPop(progress.sfxEnabled);
@@ -219,7 +254,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                 <div>
                   <p className="text-xs font-extrabold uppercase tracking-wider text-sky-600">
-                    {lang === 'hi' ? 'आयु 2 से 10 वर्ष · ऑफ़लाइन तैयार' : 'Ages 2–10 · Bilingual & Offline Ready'}
+                    {lang === 'hi'
+                      ? `आयु ${progress.ageGroup} · स्तर ${levelInfo.current.level}: ${levelInfo.current.titleHi}`
+                      : `Ages ${progress.ageGroup} · Level ${levelInfo.current.level}: ${levelInfo.current.titleEn}`}
                   </p>
                   <h1 className="font-display text-2xl font-extrabold text-slate-900 sm:text-4xl [text-wrap:balance]">
                     {lang === 'hi' ? 'किड्स लर्निंग वर्ल्ड में स्वागत है!' : 'Welcome to Kids Learning World!'}
@@ -229,8 +266,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
               <p className="mt-4 text-sm font-medium leading-relaxed text-slate-600 sm:text-base">
                 {lang === 'hi'
-                  ? 'अंग्रेज़ी ABCD, हिन्दी वर्णमाला, गिनती, मज़ेदार खेल, पहेलियाँ और रंग भरने की दुनिया — बिना किसी विज्ञापन के।'
-                  : 'Explore ABCD, Hindi Varnamala, Numbers 1–100, Math, Animals, Puzzles, and Coloring in a safe, ad-free playground.'}
+                  ? 'ABCD, हिन्दी वर्णमाला, 1–1000 गिनती, गणित, 2–20 पहाड़े, ब्रेन बूस्टर, जिगसॉ पहेलियाँ और दैनिक चुनौती।'
+                  : 'Explore ABCD, Hindi Varnamala, Counting 1–1000, Tables 2–20, Mathematics, Brain Puzzles, Jigsaw Worlds & Daily Challenges.'}
               </p>
             </div>
 
@@ -351,10 +388,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover"
             />
-            <div className="absolute right-4 bottom-4 flex items-center gap-2 rounded-2xl border-2 border-amber-300 bg-white/95 px-4 py-2 shadow-md">
-              <Star className="h-5 w-5 fill-amber-400 text-amber-500" />
-              <span className="font-display text-base font-extrabold tabular-nums text-slate-900">
-                {progress.stars} {lang === 'hi' ? 'स्टार' : 'Stars'}
+            <div className="absolute right-4 bottom-4 flex items-center gap-3 rounded-2xl border-2 border-amber-300 bg-white/95 px-4 py-2 shadow-md">
+              <div className="flex items-center gap-1.5">
+                <Star className="h-5 w-5 fill-amber-400 text-amber-500" />
+                <span className="font-display text-base font-extrabold tabular-nums text-slate-900">
+                  {progress.stars}
+                </span>
+              </div>
+              <span className="text-slate-300">|</span>
+              <span className="font-display text-base font-extrabold tabular-nums text-amber-900">
+                🪙 {progress.coins}
+              </span>
+              <span className="text-slate-300">|</span>
+              <span className="font-display text-sm font-extrabold text-sky-700">
+                {levelInfo.current.emoji} L{levelInfo.current.level}
               </span>
             </div>
           </div>
@@ -368,7 +415,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             {lang === 'hi' ? 'सीखने की दुनिया' : 'Learning Worlds'}
           </h2>
           <span className="text-xs font-bold text-slate-500">
-            {lang === 'hi' ? '7 मज़ेदार विषय' : '7 interactive subjects'}
+            {lang === 'hi' ? '8 मज़ेदार विषय' : '8 interactive subjects'}
           </span>
         </div>
 
@@ -402,10 +449,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section id="games-section">
         <div className="mb-4 flex items-baseline justify-between gap-4">
           <h2 className="font-display text-2xl font-extrabold text-slate-900">
-            {lang === 'hi' ? 'खेल, पहेलियाँ और कला' : 'Games, Puzzles & Creative Studio'}
+            {lang === 'hi' ? 'खेल, पहेलियाँ और चुनौतियाँ' : 'Games, Puzzles & Challenges'}
           </h2>
           <span className="text-xs font-bold text-slate-500">
-            {lang === 'hi' ? 'खेलें और स्टार जीतें' : 'Play & earn reward stars'}
+            {lang === 'hi' ? 'खेलें, स्टार और ट्रॉफी जीतें' : 'Play & earn stars, coins & trophies'}
           </span>
         </div>
 

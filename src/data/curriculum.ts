@@ -111,11 +111,26 @@ const EN_ONES = [
 const EN_TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
 
 export function getEnglishNumberWord(n: number): string {
-  if (n === 100) return 'One Hundred';
-  if (n < 20) return EN_ONES[n];
-  const ten = Math.floor(n / 10);
-  const one = n % 10;
-  return one === 0 ? EN_TENS[ten] : `${EN_TENS[ten]} ${EN_ONES[one]}`;
+  if (n === 0) return 'Zero';
+  if (n === 1000) return 'One Thousand';
+  if (n < 0 || n > 1000) return String(n);
+  const hundreds = Math.floor(n / 100);
+  const rem = n % 100;
+  let result = '';
+  if (hundreds > 0) {
+    result += `${EN_ONES[hundreds]} Hundred`;
+    if (rem > 0) result += ' ';
+  }
+  if (rem > 0) {
+    if (rem < 20) {
+      result += EN_ONES[rem];
+    } else {
+      const ten = Math.floor(rem / 10);
+      const one = rem % 10;
+      result += one === 0 ? EN_TENS[ten] : `${EN_TENS[ten]} ${EN_ONES[one]}`;
+    }
+  }
+  return result;
 }
 
 export const HINDI_NUMBERS_1_TO_100: string[] = [
@@ -130,6 +145,19 @@ export const HINDI_NUMBERS_1_TO_100: string[] = [
   'इक्यासी', 'बयासी', 'तिरासी', 'चौरासी', 'पचासी', 'छियासी', 'सत्तासी', 'अट्ठासी', 'नवासी', 'नब्बे',
   'इक्यानवे', 'बानवे', 'तिरानवे', 'चौरानवे', 'पचानवे', 'छियानवे', 'सत्तानवे', 'अट्ठानवे', 'निन्यानवे', 'सौ',
 ];
+
+export function getHindiNumberWord(n: number): string {
+  if (n === 0) return 'शून्य';
+  if (n === 1000) return 'एक हज़ार';
+  if (n >= 1 && n <= 100) return HINDI_NUMBERS_1_TO_100[n - 1];
+  if (n > 100 && n < 1000) {
+    const hundreds = Math.floor(n / 100);
+    const rem = n % 100;
+    const hundredWord = `${HINDI_NUMBERS_1_TO_100[hundreds - 1]} सौ`;
+    return rem === 0 ? hundredWord : `${hundredWord} ${HINDI_NUMBERS_1_TO_100[rem - 1]}`;
+  }
+  return String(n);
+}
 
 export interface FoodItem {
   id: string;
@@ -274,3 +302,97 @@ export const BADGE_REWARDS: BadgeReward[] = [
   { id: 'rocket_champ', requiredStars: 50, titleEn: 'Space Champ', titleHi: 'अंतरिक्ष चैंपियन', emoji: '🚀' },
   { id: 'super_elephant', requiredStars: 75, titleEn: 'Super Jumbo', titleHi: 'सुपर हाथी', emoji: '🐘' },
 ];
+
+export interface TrophyReward {
+  id: string;
+  emoji: string;
+  titleEn: string;
+  titleHi: string;
+  descEn: string;
+  descHi: string;
+}
+
+export const TROPHY_REWARDS: TrophyReward[] = [
+  {
+    id: 'math_wizard',
+    emoji: '🧮',
+    titleEn: 'Math Wizard Cup',
+    titleHi: 'गणित जादूगर ट्रॉफी',
+    descEn: 'Complete any Mathematics World challenge',
+    descHi: 'गणित की दुनिया का कोई भी खेल जीतें',
+  },
+  {
+    id: 'tables_master',
+    emoji: '✖️',
+    titleEn: 'Tables Champion',
+    titleHi: 'पहाड़ा चैंपियन',
+    descEn: 'Win a Tables Master quiz or timed test',
+    descHi: 'पहाड़े का क्विज़ या टाइम्ड टेस्ट जीतें',
+  },
+  {
+    id: 'counting_king',
+    emoji: '🔢',
+    titleEn: 'Counting Explorer',
+    titleHi: 'गिनती खोजी कप',
+    descEn: 'Finish a Counting World game',
+    descHi: 'गिनती की दुनिया का खेल पूरा करें',
+  },
+  {
+    id: 'brain_genius',
+    emoji: '🧠',
+    titleEn: 'Brain Booster Crown',
+    titleHi: 'ब्रेन बूस्टर ताज',
+    descEn: 'Solve a Brain Booster thinking puzzle',
+    descHi: 'ब्रेन बूस्टर पहेली सुलझाएँ',
+  },
+  {
+    id: 'jigsaw_artist',
+    emoji: '🧩',
+    titleEn: 'Jigsaw Master Cup',
+    titleHi: 'जिगसॉ मास्टर ट्रॉफी',
+    descEn: 'Solve any Jigsaw Puzzle World picture',
+    descHi: 'कोई भी जिगसॉ चित्र पहेली पूरी करें',
+  },
+  {
+    id: 'daily_hero',
+    emoji: '🌟',
+    titleEn: 'Daily Star Trophy',
+    titleHi: 'दैनिक स्टार ट्रॉफी',
+    descEn: 'Complete a Daily Challenge mission',
+    descHi: 'आज की दैनिक चुनौती पूरी करें',
+  },
+];
+
+export interface LevelTier {
+  level: number;
+  minStars: number;
+  titleEn: string;
+  titleHi: string;
+  emoji: string;
+}
+
+export const LEVEL_TIERS: LevelTier[] = [
+  { level: 1, minStars: 0, titleEn: 'Tiny Sprout', titleHi: 'नन्हा पौधा', emoji: '🌱' },
+  { level: 2, minStars: 10, titleEn: 'Happy Cub', titleHi: 'खुशहाल शावक', emoji: '🦁' },
+  { level: 3, minStars: 25, titleEn: 'Curious Owl', titleHi: 'जिज्ञासु उल्लू', emoji: '🦉' },
+  { level: 4, minStars: 45, titleEn: 'Math Bunny', titleHi: 'गणित खरगोश', emoji: '🐰' },
+  { level: 5, minStars: 70, titleEn: 'Puzzle Fox', titleHi: 'चतुर लोमड़ी', emoji: '🦊' },
+  { level: 6, minStars: 100, titleEn: 'Star Rocket', titleHi: 'स्टार रॉकेट', emoji: '🚀' },
+  { level: 7, minStars: 140, titleEn: 'Brain Tiger', titleHi: 'बुद्धिमान बाघ', emoji: '🐯' },
+  { level: 8, minStars: 190, titleEn: 'Golden Crown', titleHi: 'स्वर्ण मुकुट', emoji: '👑' },
+];
+
+export function getLevelInfo(stars: number) {
+  let current = LEVEL_TIERS[0];
+  let next: LevelTier | null = LEVEL_TIERS[1];
+  for (let i = 0; i < LEVEL_TIERS.length; i++) {
+    if (stars >= LEVEL_TIERS[i].minStars) {
+      current = LEVEL_TIERS[i];
+      next = LEVEL_TIERS[i + 1] ?? null;
+    }
+  }
+  const progressPct = next
+    ? Math.min(100, Math.round(((stars - current.minStars) / (next.minStars - current.minStars)) * 100))
+    : 100;
+  return { current, next, progressPct };
+}

@@ -76,25 +76,33 @@ export const ParentSettingsView: React.FC<ParentSettingsViewProps> = ({
       {/* Progress Overview */}
       <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-3xl border-2 border-amber-200 bg-amber-50 p-4">
-          <p className="text-xs font-bold text-amber-800">Total Stars Earned</p>
-          <p className="font-display mt-1 text-3xl font-extrabold tabular-nums text-amber-950">
-            {progress.stars}
+          <p className="text-xs font-bold text-amber-800">
+            {lang === 'hi' ? 'कुल स्टार और सिक्के' : 'Stars & Game Coins'}
+          </p>
+          <p className="font-display mt-1 text-2xl font-extrabold tabular-nums text-amber-950">
+            ⭐ {progress.stars} · 🪙 {progress.coins}
           </p>
         </div>
         <div className="rounded-3xl border-2 border-sky-200 bg-sky-50 p-4">
-          <p className="text-xs font-bold text-sky-800">Items Learned</p>
+          <p className="text-xs font-bold text-sky-800">
+            {lang === 'hi' ? 'सीखे गए विषय' : 'Items Learned'}
+          </p>
           <p className="font-display mt-1 text-3xl font-extrabold tabular-nums text-sky-950">
             {progress.learnedIds.length}
           </p>
         </div>
         <div className="rounded-3xl border-2 border-emerald-200 bg-emerald-50 p-4">
-          <p className="text-xs font-bold text-emerald-800">Quizzes & Games</p>
-          <p className="font-display mt-1 text-3xl font-extrabold tabular-nums text-emerald-950">
-            {progress.quizzesCompleted + progress.gamesWon}
+          <p className="text-xs font-bold text-emerald-800">
+            {lang === 'hi' ? 'पूर्ण खेल और ट्रॉफी' : 'Games & Trophies'}
+          </p>
+          <p className="font-display mt-1 text-2xl font-extrabold tabular-nums text-emerald-950">
+            🎮 {progress.quizzesCompleted + progress.gamesWon + progress.puzzlesSolved} · 🏆 {progress.trophies.length}
           </p>
         </div>
         <div className="rounded-3xl border-2 border-pink-200 bg-pink-50 p-4">
-          <p className="text-xs font-bold text-pink-800">Saved Drawings</p>
+          <p className="text-xs font-bold text-pink-800">
+            {lang === 'hi' ? 'सेव किए चित्र' : 'Saved Drawings'}
+          </p>
           <p className="font-display mt-1 text-3xl font-extrabold tabular-nums text-pink-950">
             {progress.savedDrawings.length}
           </p>

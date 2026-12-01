@@ -1,21 +1,23 @@
 import React, { useMemo, useState } from 'react';
-import { Award, Lock, Star, Volume2 } from 'lucide-react';
+import { Award, Lock, Star, Trophy, Volume2 } from 'lucide-react';
 import {
   ALPHABET_DATA,
   ANIMALS_BIRDS_DATA,
   BADGE_REWARDS,
   COLORS_DATA,
   FRUITS_VEG_DATA,
+  getLevelInfo,
   HINDI_SWAR,
+  LEVEL_TIERS,
+  TROPHY_REWARDS,
 } from '../../data/curriculum';
-import { Language } from '../../types/learning';
+import { Language, LearningProgress } from '../../types/learning';
 import { playCelebrate, playGentleError, playPop, playSuccess, speakText } from '../../utils/audio';
 import { CelebrationBanner, SectionHeader } from '../common/ToyUI';
 
 interface QuizRewardsModuleProps {
   language: Language;
-  stars: number;
-  quizzesCompleted: number;
+  progress: LearningProgress;
   voiceEnabled: boolean;
   sfxEnabled: boolean;
   speechRate: number;
@@ -140,8 +142,7 @@ function buildQuizRound(topic: QuizTopic): QuizQuestion[] {
 
 export const QuizRewardsModule: React.FC<QuizRewardsModuleProps> = ({
   language,
-  stars,
-  quizzesCompleted,
+  progress,
   voiceEnabled,
   sfxEnabled,
   speechRate,
@@ -156,6 +157,7 @@ export const QuizRewardsModule: React.FC<QuizRewardsModuleProps> = ({
   const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
 
   const current = questions[qIndex];
+  const levelInfo = useMemo(() => getLevelInfo(progress.stars), [progress.stars]);
 
   const startNewRound = (nextTopic: QuizTopic = topic) => {
     playPop(sfxEnabled);
@@ -210,19 +212,23 @@ export const QuizRewardsModule: React.FC<QuizRewardsModuleProps> = ({
   };
 
   const unlockedCount = useMemo(
-    () => BADGE_REWARDS.filter((b) => stars >= b.requiredStars).length,
-    [stars]
+    () => BADGE_REWARDS.filter((b) => progress.stars >= b.requiredStars).length,
+    [progress.stars]
   );
 
+  const totalCompletedGames =
+    progress.quizzesCompleted + progress.gamesWon + progress.puzzlesSolved;
+
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-6xl space-y-6">
       <SectionHeader
-        titleEn="Quiz & Star Rewards"
-        titleHi="क्विज़ और स्टार पुरस्कार"
-        subtitleEn="Answer fun picture questions to collect stars and unlock animal badges"
-        subtitleHi="मज़ेदार सवालों के जवाब दें, स्टार जीतें और बैज अनलॉक करें"
+        titleEn="Quiz, Levels & Rewards"
+        titleHi="क्विज़, लेवल और पुरस्कार"
+        subtitleEn="Collect stars & educational game coins to unlock levels, badges & trophies"
+        subtitleHi="लेवल, बैज और ट्रॉफी अनलॉक करने के लिए स्टार और गेम सिक्के जीतें"
         language={language}
-        stars={stars}
+        stars={progress.stars}
+        coins={progress.coins}
         accentBg="bg-amber-500"
         onBack={onBack}
         onSpeakPrompt={() =>
@@ -235,8 +241,89 @@ export const QuizRewardsModule: React.FC<QuizRewardsModuleProps> = ({
         }
       />
 
+      {/* Level & Stats Dashboard */}
+      <div className="grid gap-4 md:grid-cols-12">
+        <div className="rounded-3xl border-2 border-amber-300 bg-amber-50 p-5 md:col-span-7">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl shadow-xs">
+                {levelInfo.current.emoji}
+              </div>
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-amber-800">
+                  {language === 'hi'
+                    ? `स्तर ${levelInfo.current.level} · अनलॉक`
+                    : `Level ${levelInfo.current.level}`}
+                </p>
+                <h2 className="font-display text-xl font-extrabold text-slate-900">
+                  {language === 'hi' ? levelInfo.current.titleHi : levelInfo.current.titleEn}
+                </h2>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="font-display text-lg font-extrabold text-amber-950 tabular-nums">
+                🪙 {progress.coins}
+              </p>
+              <p className="text-[11px] font-bold text-amber-800">
+                {language === 'hi'
+                  ? 'केवल खेल पुरस्कार (असली पैसे नहीं)'
+                  : 'Educational Game Coins'}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <div className="mb-1 flex justify-between text-xs font-bold text-amber-900">
+              <span>
+                {levelInfo.next
+                  ? language === 'hi'
+                    ? `अगला स्तर: ${levelInfo.next.titleHi} (${levelInfo.next.minStars} ⭐)`
+                    : `Next: ${levelInfo.next.titleEn} (${levelInfo.next.minStars} ⭐)`
+                  : language === 'hi'
+                    ? 'अधिकतम स्तर प्राप्त!'
+                    : 'Max Level Reached!'}
+              </span>
+              <span>{levelInfo.progressPct}%</span>
+            </div>
+            <div className="h-3 w-full overflow-hidden rounded-full bg-white">
+              <div
+                className="h-full rounded-full bg-amber-500 transition-all"
+                style={{ width: `${levelInfo.progressPct}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-3 md:col-span-5">
+          <div className="rounded-3xl border-2 border-sky-200 bg-sky-50 p-4 text-center">
+            <p className="text-xs font-bold text-sky-800">
+              {language === 'hi' ? 'पूर्ण खेल' : 'Games Won'}
+            </p>
+            <p className="font-display mt-1 text-2xl font-extrabold tabular-nums text-sky-950">
+              {totalCompletedGames}
+            </p>
+          </div>
+          <div className="rounded-3xl border-2 border-emerald-200 bg-emerald-50 p-4 text-center">
+            <p className="text-xs font-bold text-emerald-800">
+              {language === 'hi' ? 'तेज़ मैथ बेस्ट' : 'Fast Math Best'}
+            </p>
+            <p className="font-display mt-1 text-2xl font-extrabold tabular-nums text-emerald-950">
+              {progress.bestScores.math_fast ?? 0}
+            </p>
+          </div>
+          <div className="rounded-3xl border-2 border-indigo-200 bg-indigo-50 p-4 text-center">
+            <p className="text-xs font-bold text-indigo-800">
+              {language === 'hi' ? 'पहाड़ा बेस्ट' : 'Tables Best'}
+            </p>
+            <p className="font-display mt-1 text-2xl font-extrabold tabular-nums text-indigo-950">
+              {progress.bestScores.tables_timed ?? 0}
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Topic Selector */}
-      <div className="mb-6 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         {(
           [
             { id: 'mixed', en: 'Mixed Fun', hi: 'मिक्स क्विज़' },
@@ -267,6 +354,7 @@ export const QuizRewardsModule: React.FC<QuizRewardsModuleProps> = ({
         titleEn={`Quiz Champion! ${score}/5 Correct`}
         titleHi={`क्विज़ विजेता! ${score}/5 सही`}
         starsEarned={score}
+        coinsEarned={score * 5}
         language={language}
         actionLabelEn="Play New Quiz"
         actionLabelHi="नया क्विज़ खेलें"
@@ -275,7 +363,7 @@ export const QuizRewardsModule: React.FC<QuizRewardsModuleProps> = ({
 
       {/* Active Quiz Card */}
       {!finished && current && (
-        <div className="mb-8 rounded-3xl border-2 border-amber-200 border-b-8 bg-white p-6 shadow-sm sm:p-8">
+        <div className="rounded-3xl border-2 border-amber-200 border-b-8 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">
             <span>
               {language === 'hi'
@@ -335,24 +423,71 @@ export const QuizRewardsModule: React.FC<QuizRewardsModuleProps> = ({
         </div>
       )}
 
-      {/* Reward Stars & Animal Sticker Badges */}
+      {/* Trophies Shelf */}
+      <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Trophy className="h-6 w-6 text-amber-500" />
+            <h3 className="font-display text-xl font-extrabold text-slate-900">
+              {language === 'hi' ? 'चैंपियन ट्रॉफी संग्रह' : 'Champion Trophy Cabinet'}
+            </h3>
+          </div>
+          <span className="text-sm font-bold text-slate-600 tabular-nums">
+            {progress.trophies.length}/{TROPHY_REWARDS.length}{' '}
+            {language === 'hi' ? 'ट्रॉफी जीतीं' : 'Trophies Earned'}
+          </span>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+          {TROPHY_REWARDS.map((tr) => {
+            const unlocked = progress.trophies.includes(tr.id);
+            return (
+              <div
+                key={tr.id}
+                className={`flex items-center gap-3 rounded-2xl border-2 p-4 ${
+                  unlocked
+                    ? 'border-amber-300 bg-amber-50 text-slate-900'
+                    : 'border-slate-200 bg-slate-50 text-slate-400'
+                }`}
+              >
+                <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-2xl shadow-xs">
+                  <span className={unlocked ? '' : 'grayscale opacity-40'}>{tr.emoji}</span>
+                  {!unlocked && (
+                    <Lock className="absolute -right-1 -bottom-1 h-4 w-4 rounded-full bg-slate-200 p-0.5 text-slate-600" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="font-display truncate text-sm font-extrabold">
+                    {language === 'hi' ? tr.titleHi : tr.titleEn}
+                  </p>
+                  <p className="text-xs font-medium">
+                    {language === 'hi' ? tr.descHi : tr.descEn}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Reward Stars & Animal Sticker Badges + Level Roadmap */}
       <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Award className="h-6 w-6 text-amber-500" />
             <h3 className="font-display text-xl font-extrabold text-slate-900">
-              {language === 'hi' ? 'मेरा स्टार और बैज संग्रह' : 'My Sticker & Badge Shelf'}
+              {language === 'hi' ? 'मेरा स्टार, लेवल और बैज संग्रह' : 'Sticker Badges & Level Roadmap'}
             </h3>
           </div>
           <span className="text-sm font-bold text-slate-600 tabular-nums">
             {unlockedCount}/{BADGE_REWARDS.length} {language === 'hi' ? 'बैज अनलॉक' : 'Unlocked'} ·{' '}
-            {quizzesCompleted} {language === 'hi' ? 'क्विज़ पूरे' : 'Quizzes Done'}
+            {progress.quizzesCompleted} {language === 'hi' ? 'क्विज़ पूरे' : 'Quizzes Done'}
           </span>
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-6">
           {BADGE_REWARDS.map((badge) => {
-            const unlocked = stars >= badge.requiredStars;
+            const unlocked = progress.stars >= badge.requiredStars;
             return (
               <div
                 key={badge.id}
@@ -378,6 +513,33 @@ export const QuizRewardsModule: React.FC<QuizRewardsModuleProps> = ({
               </div>
             );
           })}
+        </div>
+
+        <div className="mt-6 border-t border-slate-200 pt-5">
+          <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            {language === 'hi' ? 'अनलॉक होने वाले स्तर (Levels 1–8)' : 'Unlockable Kid Levels (1–8)'}
+          </p>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
+            {LEVEL_TIERS.map((lvl) => {
+              const unlocked = progress.stars >= lvl.minStars;
+              return (
+                <div
+                  key={lvl.level}
+                  className={`rounded-2xl border p-3 text-center ${
+                    unlocked
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                      : 'border-slate-200 bg-slate-50 text-slate-400'
+                  }`}
+                >
+                  <div className={`text-2xl ${unlocked ? '' : 'grayscale opacity-40'}`}>{lvl.emoji}</div>
+                  <p className="font-display mt-1 text-xs font-extrabold">L{lvl.level}</p>
+                  <p className="truncate text-[11px] font-bold">
+                    {language === 'hi' ? lvl.titleHi : lvl.titleEn}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

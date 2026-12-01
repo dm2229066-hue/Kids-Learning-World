@@ -1,40 +1,103 @@
 import React, { useState } from 'react';
 import { Eye, RotateCcw } from 'lucide-react';
-import { Language } from '../../types/learning';
+import { AgeGroup, Language } from '../../types/learning';
 import { playCelebrate, playPop, speakText } from '../../utils/audio';
 import { CelebrationBanner, SectionHeader } from '../common/ToyUI';
 
 interface PicturePuzzleGameProps {
   language: Language;
+  ageGroup: AgeGroup;
   stars: number;
+  coins: number;
   voiceEnabled: boolean;
   sfxEnabled: boolean;
   speechRate: number;
-  onRecordSolve: (starsEarned?: number) => void;
+  onRecordSolve: (starsEarned?: number, coinsEarned?: number) => void;
   onBack: () => void;
 }
 
-const PUZZLES = [
+interface JigsawItem {
+  id: string;
+  categoryEn: string;
+  categoryHi: string;
+  titleEn: string;
+  titleHi: string;
+  emoji: string;
+  image: string;
+}
+
+const JIGSAW_PUZZLES: JigsawItem[] = [
   {
-    id: 'jungle',
+    id: 'animals',
+    categoryEn: 'Animals',
+    categoryHi: 'जानवर',
     titleEn: 'Jungle Friends',
     titleHi: 'जंगल के दोस्त',
+    emoji: '🦁',
     image: '/src/assets/images/puzzle_jungle_friends_1795690972915.jpg',
-    fallbackEmoji: '🐘🐒🦜',
+  },
+  {
+    id: 'birds',
+    categoryEn: 'Birds',
+    categoryHi: 'पक्षी',
+    titleEn: 'Colorful Birds',
+    titleHi: 'रंग-बिरंगे पक्षी',
+    emoji: '🦜',
+    image: '/src/assets/images/puzzle_colorful_birds_1796102817677.jpg',
+  },
+  {
+    id: 'vehicles',
+    categoryEn: 'Vehicles',
+    categoryHi: 'वाहन',
+    titleEn: 'Train, Bus & Plane',
+    titleHi: 'गाड़ियाँ और विमान',
+    emoji: '🚂',
+    image: '/src/assets/images/puzzle_happy_vehicles_1796102816665.jpg',
+  },
+  {
+    id: 'nature',
+    categoryEn: 'Nature',
+    categoryHi: 'प्रकृति',
+    titleEn: 'Rainbow Waterfall',
+    titleHi: 'इंद्रधनुष झरना',
+    emoji: '🌈',
+    image: '/src/assets/images/puzzle_sunny_nature_1796102818624.jpg',
   },
   {
     id: 'space',
+    categoryEn: 'Space',
+    categoryHi: 'अंतरिक्ष',
     titleEn: 'Space Rocket',
     titleHi: 'अंतरिक्ष रॉकेट',
+    emoji: '🚀',
     image: '/src/assets/images/puzzle_space_rocket_1795690973440.jpg',
-    fallbackEmoji: '🚀🌙🪐',
+  },
+  {
+    id: 'fruits',
+    categoryEn: 'Fruits',
+    categoryHi: 'फल',
+    titleEn: 'Happy Fruit Basket',
+    titleHi: 'खुशहाल फलों की टोकरी',
+    emoji: '🍎',
+    image: '/src/assets/images/puzzle_happy_fruits_1796102818607.jpg',
+  },
+  {
+    id: 'cartoon',
+    categoryEn: 'Cartoon',
+    categoryHi: 'कार्टून शिक्षा',
+    titleEn: 'ABC Playroom',
+    titleHi: 'कार्टून स्कूल',
+    emoji: '📚',
+    image: '/src/assets/images/puzzle_cartoon_classroom_1796102819706.jpg',
   },
   {
     id: 'farm',
+    categoryEn: 'Farm Animals',
+    categoryHi: 'खेत के दोस्त',
     titleEn: 'Sunnyside Farm',
     titleHi: 'प्यारा खेत',
+    emoji: '🐮',
     image: '/src/assets/images/puzzle_farm_barn_1795690974747.jpg',
-    fallbackEmoji: '🐮🐑🦆',
   },
 ];
 
@@ -52,28 +115,35 @@ function createShuffledBoard(gridSize: number): number[] {
 
 export const PicturePuzzleGame: React.FC<PicturePuzzleGameProps> = ({
   language,
+  ageGroup,
   stars,
+  coins,
   voiceEnabled,
   sfxEnabled,
   speechRate,
   onRecordSolve,
   onBack,
 }) => {
+  const defaultGrid: 2 | 3 | 4 = ageGroup === '2-4' ? 2 : ageGroup === '5-7' ? 3 : 4;
   const [puzzleIdx, setPuzzleIdx] = useState(0);
-  const [gridSize, setGridSize] = useState<2 | 3>(3);
-  const [board, setBoard] = useState<number[]>(() => createShuffledBoard(3));
+  const [gridSize, setGridSize] = useState<2 | 3 | 4>(defaultGrid);
+  const [board, setBoard] = useState<number[]>(() => createShuffledBoard(defaultGrid));
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
+  const [moves, setMoves] = useState(0);
   const [showPreview, setShowPreview] = useState(false);
   const [solved, setSolved] = useState(false);
 
-  const activePuzzle = PUZZLES[puzzleIdx];
+  const activePuzzle = JIGSAW_PUZZLES[puzzleIdx];
+  const rewardStars = gridSize === 4 ? 5 : gridSize === 3 ? 3 : 2;
+  const rewardCoins = gridSize === 4 ? 25 : gridSize === 3 ? 15 : 10;
 
-  const startPuzzle = (nextIdx: number, nextGrid: 2 | 3) => {
+  const startPuzzle = (nextIdx: number, nextGrid: 2 | 3 | 4) => {
     playPop(sfxEnabled);
     setPuzzleIdx(nextIdx);
     setGridSize(nextGrid);
     setBoard(createShuffledBoard(nextGrid));
     setSelectedSlot(null);
+    setMoves(0);
     setSolved(false);
   };
 
@@ -98,36 +168,38 @@ export const PicturePuzzleGame: React.FC<PicturePuzzleGameProps> = ({
     ];
     setBoard(nextBoard);
     setSelectedSlot(null);
+    setMoves((m) => m + 1);
 
     if (nextBoard.every((piece, idx) => piece === idx)) {
       setSolved(true);
       playCelebrate(sfxEnabled);
       speakText(
-        language === 'hi' ? 'वाह! पहेली पूरी हो गई!' : 'Hooray! Puzzle solved!',
+        language === 'hi' ? 'वाह! जिगसॉ पहेली पूरी हो गई!' : 'Hooray! Jigsaw puzzle solved!',
         language,
         voiceEnabled,
         speechRate
       );
-      onRecordSolve(gridSize === 3 ? 3 : 2);
+      onRecordSolve(rewardStars, rewardCoins);
     }
   };
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-6xl">
       <SectionHeader
-        titleEn="Picture Puzzles"
-        titleHi="चित्र पहेली"
-        subtitleEn="Tap two puzzle pieces to swap them and complete the 3D picture"
-        subtitleHi="चित्र पूरा करने के लिए दो टुकड़ों को दबाकर उनकी जगह बदलें"
+        titleEn="Jigsaw Puzzle World"
+        titleHi="जिगसॉ पहेली की दुनिया"
+        subtitleEn="7 categories · Easy, Medium & Hard 3D picture puzzles"
+        subtitleHi="7 श्रेणियाँ · आसान, मध्यम और कठिन 3D चित्र पहेलियाँ"
         language={language}
         stars={stars}
+        coins={coins}
         accentBg="bg-amber-500"
         onBack={onBack}
         onSpeakPrompt={() =>
           speakText(
             language === 'hi'
-              ? 'चित्र पूरा करने के लिए दो टुकड़ों को दबाकर जगह बदलें'
-              : 'Tap two puzzle pieces to swap them and solve the picture!',
+              ? 'पहेली पूरी करने के लिए दो टुकड़ों को दबाकर उनकी जगह बदलें'
+              : 'Tap two jigsaw pieces to swap them and complete the 3D picture!',
             language,
             voiceEnabled,
             speechRate
@@ -135,40 +207,54 @@ export const PicturePuzzleGame: React.FC<PicturePuzzleGameProps> = ({
         }
       />
 
-      {/* Puzzle & Difficulty Controls */}
+      {/* Category Selector */}
+      <div className="mb-4 flex flex-wrap gap-2">
+        {JIGSAW_PUZZLES.map((p, idx) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => startPuzzle(idx, gridSize)}
+            className={`toy-btn-3d flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-b-4 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap ${
+              puzzleIdx === idx
+                ? 'border-amber-700 bg-amber-400 text-slate-900'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-amber-50'
+            }`}
+          >
+            <span>{p.emoji}</span>
+            <span>{language === 'hi' ? p.categoryHi : p.categoryEn}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Difficulty & Helper Controls */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {PUZZLES.map((p, idx) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { sz: 2, en: '2×2 Easy', hi: '2×2 आसान' },
+              { sz: 3, en: '3×3 Medium', hi: '3×3 मध्यम' },
+              { sz: 4, en: '4×4 Hard', hi: '4×4 कठिन' },
+            ] as const
+          ).map((d) => (
             <button
-              key={p.id}
+              key={d.sz}
               type="button"
-              onClick={() => startPuzzle(idx, gridSize)}
-              className={`toy-btn-3d min-h-[44px] rounded-2xl border-2 border-b-4 px-4 py-2 text-sm font-extrabold whitespace-nowrap ${
-                puzzleIdx === idx
-                  ? 'border-amber-700 bg-amber-400 text-slate-900'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              onClick={() => startPuzzle(puzzleIdx, d.sz)}
+              className={`toy-btn-3d min-h-[44px] rounded-2xl border-2 border-b-4 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap ${
+                gridSize === d.sz
+                  ? 'border-sky-700 bg-sky-500 text-white'
+                  : 'border-slate-200 bg-white text-slate-700'
               }`}
             >
-              {language === 'hi' ? p.titleHi : p.titleEn}
+              {language === 'hi' ? d.hi : d.en}
             </button>
           ))}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {([2, 3] as const).map((sz) => (
-            <button
-              key={sz}
-              type="button"
-              onClick={() => startPuzzle(puzzleIdx, sz)}
-              className={`toy-btn-3d min-h-[44px] rounded-2xl border-2 border-b-4 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap ${
-                gridSize === sz
-                  ? 'border-sky-700 bg-sky-500 text-white'
-                  : 'border-slate-200 bg-white text-slate-700'
-              }`}
-            >
-              {sz}×{sz} {sz === 2 ? (language === 'hi' ? 'आसान' : 'Easy') : language === 'hi' ? 'क्लासिक' : 'Classic'}
-            </button>
-          ))}
+          <span className="text-xs font-extrabold text-slate-600 tabular-nums">
+            {language === 'hi' ? `चालें: ${moves}` : `Moves: ${moves}`}
+          </span>
           <button
             type="button"
             onClick={() => setShowPreview((p) => !p)}
@@ -190,20 +276,21 @@ export const PicturePuzzleGame: React.FC<PicturePuzzleGameProps> = ({
 
       <CelebrationBanner
         show={solved}
-        titleEn="Picture Complete!"
-        titleHi="चित्र पूरा हुआ!"
-        starsEarned={gridSize === 3 ? 3 : 2}
+        titleEn={`${activePuzzle.titleEn} Complete!`}
+        titleHi={`${activePuzzle.titleHi} पूरा हुआ!`}
+        starsEarned={rewardStars}
+        coinsEarned={rewardCoins}
         language={language}
-        actionLabelEn="Play Another"
-        actionLabelHi="अगली पहेली"
-        onContinue={() => startPuzzle((puzzleIdx + 1) % PUZZLES.length, gridSize)}
+        actionLabelEn="Play Next Category"
+        actionLabelHi="अगली पहेली खेलें"
+        onContinue={() => startPuzzle((puzzleIdx + 1) % JIGSAW_PUZZLES.length, gridSize)}
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-12">
         {/* Interactive Puzzle Board */}
         <div className="lg:col-span-8">
           <div
-            className="mx-auto grid aspect-square w-full max-w-[460px] gap-1.5 rounded-3xl border-4 border-amber-300 bg-amber-100 p-2 shadow-md"
+            className="mx-auto grid aspect-square w-full max-w-[480px] gap-1.5 rounded-3xl border-4 border-amber-300 bg-amber-100 p-2.5 shadow-md"
             style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }}
           >
             {board.map((pieceIndex, slotIndex) => {
@@ -224,17 +311,23 @@ export const PicturePuzzleGame: React.FC<PicturePuzzleGameProps> = ({
                     backgroundSize: `${gridSize * 100}% ${gridSize * 100}%`,
                     backgroundPosition: `${posX}% ${posY}%`,
                   }}
-                  className={`relative aspect-square w-full overflow-hidden rounded-2xl border-2 transition-transform ${
+                  className={`relative aspect-square w-full overflow-hidden rounded-xl border-2 transition-transform ${
                     isSelected
                       ? 'scale-95 border-4 border-sky-500 ring-4 ring-sky-300'
                       : isInRightSpot && solved
                         ? 'border-emerald-400'
-                        : 'border-white hover:brightness-105'
+                        : isInRightSpot
+                          ? 'border-emerald-300/80'
+                          : 'border-white hover:brightness-105'
                   }`}
-                  aria-label={`Puzzle piece ${pieceIndex + 1}`}
+                  aria-label={`Jigsaw piece ${pieceIndex + 1}`}
                 >
                   {!solved && (
-                    <span className="absolute top-1.5 left-1.5 flex h-6 w-6 items-center justify-center rounded-lg bg-slate-900/65 text-xs font-extrabold text-white">
+                    <span
+                      className={`absolute top-1 left-1 flex h-6 w-6 items-center justify-center rounded-lg text-[11px] font-extrabold text-white ${
+                        isInRightSpot ? 'bg-emerald-600/85' : 'bg-slate-900/65'
+                      }`}
+                    >
                       {pieceIndex + 1}
                     </span>
                   )}
@@ -247,15 +340,22 @@ export const PicturePuzzleGame: React.FC<PicturePuzzleGameProps> = ({
         {/* Target Picture Reference */}
         <div className="lg:col-span-4">
           <div className="rounded-3xl border-2 border-slate-200 bg-white p-4 shadow-xs">
-            <h3 className="font-display text-base font-extrabold text-slate-900">
-              {language === 'hi' ? 'असली चित्र' : 'Goal Picture'}
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-base font-extrabold text-slate-900">
+                {language === 'hi' ? activePuzzle.titleHi : activePuzzle.titleEn}
+              </h3>
+              <span className="text-xl">{activePuzzle.emoji}</span>
+            </div>
             <p className="mt-0.5 text-xs font-medium text-slate-500">
               {language === 'hi'
-                ? 'टुकड़ों को 1 से क्रम में सजाएँ'
-                : 'Match pieces in order from 1 onward'}
+                ? 'हरे नंबर का मतलब टुकड़ा सही जगह पर है'
+                : 'Green numbers show pieces already in the right spot!'}
             </p>
-            <div className={`mt-3 overflow-hidden rounded-2xl border border-slate-200 ${showPreview || solved ? '' : 'opacity-85'}`}>
+            <div
+              className={`mt-3 overflow-hidden rounded-2xl border border-slate-200 ${
+                showPreview || solved ? '' : 'opacity-90'
+              }`}
+            >
               <img
                 src={activePuzzle.image}
                 alt={activePuzzle.titleEn}
